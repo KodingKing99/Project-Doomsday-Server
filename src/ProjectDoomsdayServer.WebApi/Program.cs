@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Amazon.S3;
 using Amazon.Textract;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using ProjectDoomsdayServer.Application.Files.Services;
@@ -94,8 +95,7 @@ if (authEnabled)
                 ValidateIssuer = true,
                 ValidateAudience = false, // Access tokens don't validate the audience, that's a frontend concern
                 ValidateLifetime = true,
-                // Cognito puts user ID in "sub"
-                NameClaimType = "sub",
+                NameClaimType = JwtRegisteredClaimNames.Sub,
             };
             o.MapInboundClaims = false;
             var expectedClientId = builder.Configuration["Authentication:Cognito:Audience"];

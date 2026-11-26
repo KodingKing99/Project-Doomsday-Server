@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace ProjectDoomsdayServer.TestSupport;
 
@@ -22,7 +23,7 @@ public sealed class TestAuthHandler(
             ? values.ToString()
             : DefaultUserId;
 
-        var claims = new[] { new Claim("sub", userId) };
+        var claims = new[] { new Claim(JwtRegisteredClaimNames.Sub, userId) };
         var identity = new ClaimsIdentity(claims, SchemeName);
         var principal = new ClaimsPrincipal(identity);
         var ticket = new AuthenticationTicket(principal, SchemeName);

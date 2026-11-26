@@ -112,5 +112,5 @@ Use bd to track issues instead of traditional todo
 
 ## Code Style
 1. Prefer explicitive names, for example, prefer "cancellationToken" over "ct", descriptive names is prefferred. 
-2. Do not comment excessively, code should be self documenting. Add xml doc comments on interfaces as documentation. 
+2. **No comments.** Do not add comments of any kind (inline, block, or XML doc) when writing or editing code, including on interfaces. Code should be self documenting. The only exception is when the user explicitly asks for a comment. Existing comments are left untouched unless asked.
 3. Follow SOLID principles
