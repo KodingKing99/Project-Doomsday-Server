@@ -11,11 +11,14 @@ public static class McDonaldsReceiptResponse
     private const string CompanyName = "McDonald's Corporation";
     private const string SingleQuantity = "1";
 
-    public static AnalyzeExpenseResponse Create() =>
-        new() { ExpenseDocuments = [CreateDocument(1)] };
+    public static AnalyzeExpenseResponse Create()
+    {
+        return new() { ExpenseDocuments = [CreateDocument(1)] };
+    }
 
-    public static ExpenseDocument CreateDocument(int expenseIndex) =>
-        new()
+    public static ExpenseDocument CreateDocument(int expenseIndex)
+    {
+        return new()
         {
             ExpenseIndex = expenseIndex,
             Blocks =
@@ -40,6 +43,7 @@ public static class McDonaldsReceiptResponse
                 },
             ],
         };
+    }
 
     private static List<ExpenseField> CreateSummaryFields()
     {
@@ -59,10 +63,14 @@ public static class McDonaldsReceiptResponse
         return fields;
     }
 
-    private static Block Line(string text) => new() { BlockType = BlockType.LINE, Text = text };
+    private static Block Line(string text)
+    {
+        return new() { BlockType = BlockType.LINE, Text = text };
+    }
 
-    private static LineItemFields LineItem(string item, string quantity, string price) =>
-        new()
+    private static LineItemFields LineItem(string item, string quantity, string price)
+    {
+        return new()
         {
             LineItemExpenseFields =
             [
@@ -72,14 +80,16 @@ public static class McDonaldsReceiptResponse
                 Field("EXPENSE_ROW", $"{quantity} {item} {price}", 99f),
             ],
         };
+    }
 
     public static ExpenseField Field(
         string type,
         string text,
         float confidence,
         string? label = null
-    ) =>
-        new()
+    )
+    {
+        return new()
         {
             Type = new ExpenseType { Text = type, Confidence = 99f },
             LabelDetection = label is null
@@ -109,4 +119,5 @@ public static class McDonaldsReceiptResponse
             },
             PageNumber = 1,
         };
+    }
 }

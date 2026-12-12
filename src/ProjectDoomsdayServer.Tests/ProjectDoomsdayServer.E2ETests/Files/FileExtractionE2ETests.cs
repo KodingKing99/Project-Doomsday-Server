@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using FluentAssertions;
 using MongoDB.Bson;
 using MongoDB.Driver;
@@ -13,17 +12,15 @@ using File = ProjectDoomsdayServer.Domain.DbModels.File;
 namespace ProjectDoomsdayServer.E2ETests.Files;
 
 [Collection(E2ETestCollectionDefinition.CollectionName)]
-public sealed class FileExtractionE2ETests : IAsyncLifetime
+public sealed class FileExtractionE2ETests(E2EInfrastructureFixture infra) : IAsyncLifetime
 {
     private const string ImageJpegContentType = "image/jpeg";
     private const string MongoIdField = "_id";
     private const string ExtractionInfoField = "ExtractionInfo";
     private const string ExpensesField = "Expenses";
 
-    private readonly E2EInfrastructureFixture _infra;
+    private readonly E2EInfrastructureFixture _infra = infra;
     private E2EWebApplicationFactory _factory = default!;
-
-    public FileExtractionE2ETests(E2EInfrastructureFixture infra) => _infra = infra;
 
     public Task InitializeAsync()
     {
@@ -31,7 +28,10 @@ public sealed class FileExtractionE2ETests : IAsyncLifetime
         return Task.CompletedTask;
     }
 
-    public async Task DisposeAsync() => await _factory.DisposeAsync();
+    public async Task DisposeAsync()
+    {
+        await _factory.DisposeAsync();
+    }
 
     private static async Task<string> CreateUploadedFileAsync(HttpClient client)
     {
@@ -55,10 +55,12 @@ public sealed class FileExtractionE2ETests : IAsyncLifetime
         return result.File.Id!;
     }
 
-    private IMongoCollection<BsonDocument> RawCollection() =>
-        new MongoClient(_infra.MongoConnectionString)
+    private IMongoCollection<BsonDocument> RawCollection()
+    {
+        return new MongoClient(_infra.MongoConnectionString)
             .GetDatabase(_infra.DatabaseName)
             .GetCollection<BsonDocument>(TestConstants.FilesCollectionName);
+    }
 
     [Fact]
     public async Task Extract_ThenGet_RoundTripsFullSubdocumentIncludingGeometry()
@@ -68,7 +70,7 @@ public sealed class FileExtractionE2ETests : IAsyncLifetime
         var fileId = await CreateUploadedFileAsync(client);
 
         // Act
-        var extract = await client.PostAsync(FileRoutes.ExtractExpenseInfo(fileId), null);
+        var extract = await client.PostAsync(FileRoutes.ExtractExpenseInfo(fileId), content: null);
         var extracted = await extract.Content.ReadFromJsonAsync<ExtractionInfo>();
         var fetched = await client.GetFromJsonAsync<File>(FileRoutes.ById(fileId));
 
@@ -86,7 +88,7 @@ public sealed class FileExtractionE2ETests : IAsyncLifetime
         var fileId = await CreateUploadedFileAsync(client);
 
         // Act
-        await client.PostAsync(FileRoutes.ExtractExpenseInfo(fileId), null);
+        await client.PostAsync(FileRoutes.ExtractExpenseInfo(fileId), content: null);
 
         // Assert
         var document = await RawCollection()
@@ -105,13 +107,13 @@ public sealed class FileExtractionE2ETests : IAsyncLifetime
         var fileId = await CreateUploadedFileAsync(_factory.CreateClientAs(userId));
         await _factory
             .CreateClientAs(userId)
-            .PostAsync(FileRoutes.ExtractExpenseInfo(fileId), null);
+            .PostAsync(FileRoutes.ExtractExpenseInfo(fileId), content: null);
         await using var restartedFactory = new E2EWebApplicationFactory(_infra);
 
         // Act
         var response = await restartedFactory
             .CreateClientAs(userId)
-            .PostAsync(FileRoutes.ExtractExpenseInfo(fileId), null);
+            .PostAsync(FileRoutes.ExtractExpenseInfo(fileId), content: null);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -124,7 +126,7 @@ public sealed class FileExtractionE2ETests : IAsyncLifetime
         // Arrange
         var client = _factory.CreateClientAs(E2ETestHelpers.UniqueUserId());
         var fileId = await CreateUploadedFileAsync(client);
-        await client.PostAsync(FileRoutes.ExtractExpenseInfo(fileId), null);
+        await client.PostAsync(FileRoutes.ExtractExpenseInfo(fileId), content: null);
 
         // Act
         var put = await client.PutAsJsonAsync(

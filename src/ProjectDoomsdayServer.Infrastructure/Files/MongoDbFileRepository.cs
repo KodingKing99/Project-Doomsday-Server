@@ -5,7 +5,6 @@ using MongoDB.Bson.Serialization.IdGenerators;
 using MongoDB.Bson.Serialization.Serializers;
 using MongoDB.Driver;
 using ProjectDoomsdayServer.Application.Files.Requests;
-using ProjectDoomsdayServer.Application.Interfaces;
 using ProjectDoomsdayServer.Application.Ports.Repositories;
 using ProjectDoomsdayServer.Domain.Configuration;
 using File = ProjectDoomsdayServer.Domain.DbModels.File;
@@ -58,7 +57,9 @@ public sealed class MongoDbFileRepository : IFileRepository
     public async Task<File> CreateAsync(File file, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(file.Id))
+        {
             file.Id = ObjectId.GenerateNewId().ToString();
+        }
 
         await _collection.InsertOneAsync(file, cancellationToken: cancellationToken);
         return file;

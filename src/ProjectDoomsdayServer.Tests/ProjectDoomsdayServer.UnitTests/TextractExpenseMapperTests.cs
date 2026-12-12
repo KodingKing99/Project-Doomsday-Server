@@ -11,10 +11,12 @@ public class TextractExpenseMapperTests
 
     private static readonly DateTimeOffset _extractedAt = new(2026, 9, 23, 17, 0, 0, TimeSpan.Zero);
 
-    private static Domain.Models.TextExtraction.Expense MapSingleExpense() =>
-        TextractExpenseMapper
+    private static Domain.Models.TextExtraction.Expense MapSingleExpense()
+    {
+        return TextractExpenseMapper
             .Map(McDonaldsReceiptResponse.Create(), _extractedAt)
             .Expenses.Single();
+    }
 
     [Fact]
     public void Map_SetsSourceAndTimestamp()

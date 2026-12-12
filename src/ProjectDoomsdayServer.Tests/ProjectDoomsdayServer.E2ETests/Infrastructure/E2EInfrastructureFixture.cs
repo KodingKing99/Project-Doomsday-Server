@@ -60,8 +60,9 @@ public sealed class E2EInfrastructureFixture : IAsyncLifetime
         await collection.InsertManyAsync(files);
     }
 
-    public AmazonS3Client BuildS3Client() =>
-        new AmazonS3Client(
+    public AmazonS3Client BuildS3Client()
+    {
+        return new(
             MinioAccessKey,
             MinioSecretKey,
             new AmazonS3Config
@@ -71,4 +72,5 @@ public sealed class E2EInfrastructureFixture : IAsyncLifetime
                 AuthenticationRegion = TestConstants.MinioAuthenticationRegion,
             }
         );
+    }
 }

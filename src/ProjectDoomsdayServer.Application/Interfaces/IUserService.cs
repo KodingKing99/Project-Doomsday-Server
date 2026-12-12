@@ -4,11 +4,11 @@ namespace ProjectDoomsdayServer.Application.Interfaces;
 
 public interface IUserService
 {
-    public User GetUser(string id);
+    User GetUser(string id);
 
     // wip, ignore for now
 
-    public void DeleteUser(string id);
-    public void CreateUser();
-    public void UpdateUser();
+    void DeleteUser(string id);
+    void CreateUser();
+    void UpdateUser();
 }

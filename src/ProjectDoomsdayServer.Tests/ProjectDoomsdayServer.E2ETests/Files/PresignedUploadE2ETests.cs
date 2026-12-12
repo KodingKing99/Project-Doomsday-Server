@@ -1,7 +1,5 @@
 using System.Net;
-using System.Net.Http.Json;
 using FluentAssertions;
-using ProjectDoomsdayServer.Application.Files.Requests;
 using ProjectDoomsdayServer.Application.Files.Results;
 using ProjectDoomsdayServer.Domain.Models.Input;
 using ProjectDoomsdayServer.E2ETests.Infrastructure;
@@ -11,7 +9,7 @@ using File = ProjectDoomsdayServer.Domain.DbModels.File;
 namespace ProjectDoomsdayServer.E2ETests.Files;
 
 [Collection(E2ETestCollectionDefinition.CollectionName)]
-public sealed class PresignedUploadE2ETests : IAsyncLifetime
+public sealed class PresignedUploadE2ETests(E2EInfrastructureFixture infra) : IAsyncLifetime
 {
     private const int LargeBinarySizeBytes = 512 * 1024;
     private const string EnvironmentMetadataKey = "env";
@@ -19,11 +17,9 @@ public sealed class PresignedUploadE2ETests : IAsyncLifetime
     private const string VersionMetadataKey = "version";
     private const string VersionMetadataValue = "42";
 
-    private readonly E2EInfrastructureFixture _infra;
+    private readonly E2EInfrastructureFixture _infra = infra;
     private E2EWebApplicationFactory _factory = default!;
     private readonly HttpClient _rawHttpClient = new();
-
-    public PresignedUploadE2ETests(E2EInfrastructureFixture infra) => _infra = infra;
 
     public Task InitializeAsync()
     {

@@ -1,5 +1,5 @@
+using System.Globalization;
 using System.Net;
-using System.Net.Http.Json;
 using FluentAssertions;
 using MongoDB.Bson;
 using ProjectDoomsdayServer.E2ETests.Infrastructure;
@@ -9,15 +9,13 @@ using File = ProjectDoomsdayServer.Domain.DbModels.File;
 namespace ProjectDoomsdayServer.E2ETests.Files;
 
 [Collection(E2ETestCollectionDefinition.CollectionName)]
-public sealed class FileSeededDataE2ETests : IAsyncLifetime
+public sealed class FileSeededDataE2ETests(E2EInfrastructureFixture infra) : IAsyncLifetime
 {
     private const string SeededFileName = "seeded.txt";
     private const int SeededSizeBytes = 42;
 
-    private readonly E2EInfrastructureFixture _infra;
+    private readonly E2EInfrastructureFixture _infra = infra;
     private E2EWebApplicationFactory _factory = default!;
-
-    public FileSeededDataE2ETests(E2EInfrastructureFixture infra) => _infra = infra;
 
     public Task InitializeAsync()
     {
@@ -25,7 +23,10 @@ public sealed class FileSeededDataE2ETests : IAsyncLifetime
         return Task.CompletedTask;
     }
 
-    public async Task DisposeAsync() => await _factory.DisposeAsync();
+    public async Task DisposeAsync()
+    {
+        await _factory.DisposeAsync();
+    }
 
     [Fact]
     public async Task SeededFile_IsReturnedByGetById()
@@ -67,10 +68,13 @@ public sealed class FileSeededDataE2ETests : IAsyncLifetime
             {
                 Id = ObjectId.GenerateNewId().ToString(),
                 UserId = userId,
-                FileName = $"seeded-{i}.txt",
+                FileName = string.Create(CultureInfo.InvariantCulture, $"seeded-{i}.txt"),
                 ContentType = TestConstants.PlainTextContentType,
                 SizeBytes = i * 10,
-                StorageKey = $"{userId}/seeded-object-{i}",
+                StorageKey = string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{userId}/seeded-object-{i}"
+                ),
             })
             .ToList();
         await _infra.SeedFilesAsync(seededFiles);

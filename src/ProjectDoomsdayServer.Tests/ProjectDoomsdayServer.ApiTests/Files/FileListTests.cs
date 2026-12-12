@@ -1,8 +1,7 @@
+using System.Globalization;
 using System.Net;
-using System.Net.Http.Json;
 using FluentAssertions;
 using ProjectDoomsdayServer.ApiTests.TestSupport;
-using ProjectDoomsdayServer.Domain.DbModels;
 using ProjectDoomsdayServer.Domain.Models.Input;
 using ProjectDoomsdayServer.TestSupport;
 using File = ProjectDoomsdayServer.Domain.DbModels.File;
@@ -38,7 +37,10 @@ public class FileListTests : IClassFixture<CustomWebApplicationFactory>
         await _client.PostAsJsonAsync(FileRoutes.Base, record);
     }
 
-    private static string FileNameFor(int index) => $"file{index}.txt";
+    private static string FileNameFor(int index)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"file{index}.txt");
+    }
 
     [Fact]
     public async Task List_NoFiles_ReturnsEmptyList()

@@ -12,6 +12,6 @@ public sealed class Expense
     public AmountField? Tax { get; set; }
     public AmountField? Total { get; set; }
     public AmountField? AmountPaid { get; set; }
-    public List<ExtractedField> SummaryFields { get; set; } = new();
-    public List<LineItem> LineItems { get; set; } = new();
+    public List<ExtractedField> SummaryFields { get; set; } = [];
+    public List<LineItem> LineItems { get; set; } = [];
 }

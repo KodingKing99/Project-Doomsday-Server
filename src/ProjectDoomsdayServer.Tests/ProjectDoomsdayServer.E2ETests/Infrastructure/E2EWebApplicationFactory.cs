@@ -4,20 +4,18 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Driver;
-using ProjectDoomsdayServer.Application.Interfaces;
 using ProjectDoomsdayServer.Application.Ports.Services.TextExtraction;
 using ProjectDoomsdayServer.Domain.Configuration;
 using ProjectDoomsdayServer.TestSupport;
 
 namespace ProjectDoomsdayServer.E2ETests.Infrastructure;
 
-public sealed class E2EWebApplicationFactory : WebApplicationFactory<Program>
+public sealed class E2EWebApplicationFactory(E2EInfrastructureFixture infra)
+    : WebApplicationFactory<Program>
 {
-    private readonly E2EInfrastructureFixture _infra;
+    private readonly E2EInfrastructureFixture _infra = infra;
 
     public FakeFileExtractionService ExtractionService { get; } = new();
-
-    public E2EWebApplicationFactory(E2EInfrastructureFixture infra) => _infra = infra;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -61,6 +59,8 @@ public sealed class E2EWebApplicationFactory : WebApplicationFactory<Program>
     private static void RemoveAllDescriptors<T>(IServiceCollection services)
     {
         foreach (var d in services.Where(d => d.ServiceType == typeof(T)).ToList())
+        {
             services.Remove(d);
+        }
     }
 }

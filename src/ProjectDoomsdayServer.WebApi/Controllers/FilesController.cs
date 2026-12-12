@@ -14,17 +14,12 @@ namespace ProjectDoomsdayServer.WebApi.Controllers;
 [ApiController]
 [Route("files")]
 [Authorize]
-public sealed class FilesController : ControllerBase
+public sealed class FilesController(IFileService fileService, IFileExportService csvExportService)
+    : ControllerBase
 {
-    private readonly IFileService _fileService;
+    private readonly IFileService _fileService = fileService;
 
-    private readonly IFileExportService _csvExportService;
-
-    public FilesController(IFileService fileService, IFileExportService csvExportService)
-    {
-        _fileService = fileService;
-        _csvExportService = csvExportService;
-    }
+    private readonly IFileExportService _csvExportService = csvExportService;
 
     [HttpPost]
     [ProducesResponseType<CreateFileResult>(StatusCodes.Status201Created)]
@@ -57,7 +52,9 @@ public sealed class FilesController : ControllerBase
         var userId = User.GetUserId();
 
         if (string.IsNullOrEmpty(record.FileName))
+        {
             return BadRequest("FileName is required.");
+        }
 
         var result = await _fileService.UpdateAsync(
             new UpdateFileRequest
@@ -68,7 +65,7 @@ public sealed class FilesController : ControllerBase
                 ContentType = record.ContentType,
                 SizeBytes = record.SizeBytes,
                 HashSha256 = record.HashSha256,
-                Metadata = record.Metadata ?? new(StringComparer.Ordinal),
+                Metadata = record.Metadata ?? [with(StringComparer.Ordinal)],
             },
             cancellationToken
         );

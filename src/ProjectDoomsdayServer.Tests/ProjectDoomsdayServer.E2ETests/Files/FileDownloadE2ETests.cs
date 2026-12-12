@@ -1,7 +1,5 @@
 using System.Net;
-using System.Net.Http.Json;
 using FluentAssertions;
-using ProjectDoomsdayServer.Application.Files.Requests;
 using ProjectDoomsdayServer.Application.Files.Results;
 using ProjectDoomsdayServer.Domain.Models.Input;
 using ProjectDoomsdayServer.E2ETests.Infrastructure;
@@ -10,16 +8,14 @@ using ProjectDoomsdayServer.TestSupport;
 namespace ProjectDoomsdayServer.E2ETests.Files;
 
 [Collection(E2ETestCollectionDefinition.CollectionName)]
-public sealed class FileDownloadE2ETests : IAsyncLifetime
+public sealed class FileDownloadE2ETests(E2EInfrastructureFixture infra) : IAsyncLifetime
 {
     private const string PdfReportFileName = "report.pdf";
     private const string NonExistentFileId = "000000000000000000000000";
 
-    private readonly E2EInfrastructureFixture _infra;
+    private readonly E2EInfrastructureFixture _infra = infra;
     private E2EWebApplicationFactory _factory = default!;
     private readonly HttpClient _rawHttpClient = new();
-
-    public FileDownloadE2ETests(E2EInfrastructureFixture infra) => _infra = infra;
 
     public Task InitializeAsync()
     {

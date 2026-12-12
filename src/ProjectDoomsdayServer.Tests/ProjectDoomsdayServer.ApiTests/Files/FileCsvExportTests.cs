@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Net;
-using System.Net.Http.Json;
 using FluentAssertions;
 using ProjectDoomsdayServer.ApiTests.TestSupport;
 using ProjectDoomsdayServer.Application.Files.Results;
@@ -47,15 +46,20 @@ public class FileCsvExportTests : IClassFixture<CustomWebApplicationFactory>
         return fileId;
     }
 
-    private static ExtractedField Field(string text) => new() { Type = "T", Text = text };
+    private static ExtractedField Field(string text)
+    {
+        return new() { Type = "T", Text = text };
+    }
 
-    private static AmountField Amount(decimal amount) =>
-        new()
+    private static AmountField Amount(decimal amount)
+    {
+        return new()
         {
             Type = "A",
             Text = amount.ToString(CultureInfo.InvariantCulture),
             Amount = amount,
         };
+    }
 
     [Fact]
     public async Task ExportToCsv_WithLineItems_ReturnsOneRowPerLineItem()
@@ -130,7 +134,7 @@ public class FileCsvExportTests : IClassFixture<CustomWebApplicationFactory>
     public async Task ExportToCsv_WithoutExtraction_ReturnsHeaderOnly()
     {
         // Arrange
-        var fileId = await CreateFileAsync(null);
+        var fileId = await CreateFileAsync(extractionInfo: null);
 
         // Act
         var response = await _client.GetAsync(FileRoutes.ExportCsv(fileId));

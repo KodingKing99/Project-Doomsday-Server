@@ -6,13 +6,15 @@ namespace ProjectDoomsdayServer.TestSupport;
 
 public static class TestAuthenticationExtensions
 {
-    public static void AddTestAuthentication(this IServiceCollection services) =>
+    public static void AddTestAuthentication(this IServiceCollection services)
+    {
         services
             .AddAuthentication(TestAuthHandler.SchemeName)
             .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(
                 TestAuthHandler.SchemeName,
                 _ => { }
             );
+    }
 
     public static HttpClient CreateClientAs<TEntryPoint>(
         this WebApplicationFactory<TEntryPoint> factory,

@@ -1,20 +1,16 @@
 using Amazon.Textract;
-using ProjectDoomsdayServer.Application.Interfaces;
 using ProjectDoomsdayServer.Application.Ports.Services.TextExtraction;
 using ProjectDoomsdayServer.Domain.Models.TextExtraction;
 
 namespace ProjectDoomsdayServer.Infrastructure.Files;
 
-public sealed class FileExtractionService : IFileTextExtractionService
+public sealed class FileExtractionService(
+    IAmazonTextract awsTextractClient,
+    TimeProvider timeProvider
+) : IFileTextExtractionService
 {
-    private readonly IAmazonTextract _awsTextractClient;
-    private readonly TimeProvider _timeProvider;
-
-    public FileExtractionService(IAmazonTextract awsTextractClient, TimeProvider timeProvider)
-    {
-        _awsTextractClient = awsTextractClient;
-        _timeProvider = timeProvider;
-    }
+    private readonly IAmazonTextract _awsTextractClient = awsTextractClient;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     public async Task<ExtractionInfo> ExtractExpenseInformationAsync(
         MemoryStream stream,

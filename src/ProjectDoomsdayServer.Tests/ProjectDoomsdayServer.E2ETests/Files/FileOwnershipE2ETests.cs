@@ -1,7 +1,5 @@
 using System.Net;
-using System.Net.Http.Json;
 using FluentAssertions;
-using ProjectDoomsdayServer.Application.Files.Requests;
 using ProjectDoomsdayServer.Application.Files.Results;
 using ProjectDoomsdayServer.Domain.Models.Input;
 using ProjectDoomsdayServer.E2ETests.Infrastructure;
@@ -11,14 +9,12 @@ using File = ProjectDoomsdayServer.Domain.DbModels.File;
 namespace ProjectDoomsdayServer.E2ETests.Files;
 
 [Collection(E2ETestCollectionDefinition.CollectionName)]
-public sealed class FileOwnershipE2ETests : IAsyncLifetime
+public sealed class FileOwnershipE2ETests(E2EInfrastructureFixture infra) : IAsyncLifetime
 {
     private const int DefaultSizeBytes = 100;
 
-    private readonly E2EInfrastructureFixture _infra;
+    private readonly E2EInfrastructureFixture _infra = infra;
     private E2EWebApplicationFactory _factory = default!;
-
-    public FileOwnershipE2ETests(E2EInfrastructureFixture infra) => _infra = infra;
 
     public Task InitializeAsync()
     {
@@ -26,7 +22,10 @@ public sealed class FileOwnershipE2ETests : IAsyncLifetime
         return Task.CompletedTask;
     }
 
-    public async Task DisposeAsync() => await _factory.DisposeAsync();
+    public async Task DisposeAsync()
+    {
+        await _factory.DisposeAsync();
+    }
 
     private static async Task<CreateFileResult> CreateFileAsUser(HttpClient client)
     {

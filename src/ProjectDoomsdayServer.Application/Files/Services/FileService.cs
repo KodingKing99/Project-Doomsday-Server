@@ -9,22 +9,15 @@ using File = ProjectDoomsdayServer.Domain.DbModels.File;
 
 namespace ProjectDoomsdayServer.Application.Files.Services;
 
-public sealed class FileService : IFileService
+public sealed class FileService(
+    IFileRepository repo,
+    IFileStorage storage,
+    IFileTextExtractionService fileExtractionService
+) : IFileService
 {
-    private readonly IFileRepository _repo;
-    private readonly IFileStorage _storage;
-    private readonly IFileTextExtractionService _fileExtractionService;
-
-    public FileService(
-        IFileRepository repo,
-        IFileStorage storage,
-        IFileTextExtractionService fileExtractionService
-    )
-    {
-        _repo = repo;
-        _storage = storage;
-        _fileExtractionService = fileExtractionService;
-    }
+    private readonly IFileRepository _repo = repo;
+    private readonly IFileStorage _storage = storage;
+    private readonly IFileTextExtractionService _fileExtractionService = fileExtractionService;
 
     public async Task<CreateFileResult> CreateAsync(
         CreateFileRequest request,
@@ -64,14 +57,20 @@ public sealed class FileService : IFileService
             record is null
             || !string.Equals(record.UserId, request.AuthenticatedUserId, StringComparison.Ordinal)
         )
+        {
             throw new FileRecordNotFoundException($"File {request.Id} not found.");
+        }
+
         return record;
     }
 
     public Task<IReadOnlyList<File>> ListAsync(
         ListFileRequest request,
         CancellationToken cancellationToken
-    ) => _repo.ListAsync(request, cancellationToken);
+    )
+    {
+        return _repo.ListAsync(request, cancellationToken);
+    }
 
     public async Task<File> UpdateAsync(
         UpdateFileRequest request,
@@ -87,7 +86,9 @@ public sealed class FileService : IFileService
                 StringComparison.Ordinal
             )
         )
+        {
             throw new FileRecordNotFoundException($"File {request.Id} not found.");
+        }
 
         existing.FileName = request.FileName;
         existing.ContentType = request.ContentType;
@@ -97,7 +98,9 @@ public sealed class FileService : IFileService
         {
             existing.Metadata.Clear();
             foreach (var kv in request.Metadata)
+            {
                 existing.Metadata[kv.Key] = kv.Value;
+            }
         }
         existing.UpdatedAtUtc = DateTimeOffset.UtcNow;
 
@@ -112,10 +115,15 @@ public sealed class FileService : IFileService
             file is null
             || !string.Equals(file.UserId, request.AuthenticatedUserId, StringComparison.Ordinal)
         )
+        {
             throw new FileRecordNotFoundException($"File {request.Id} not found.");
+        }
 
         if (file.StorageKey is not null)
+        {
             await _storage.DeleteAsync(file.StorageKey, cancellationToken);
+        }
+
         await _repo.DeleteAsync(request.Id, cancellationToken);
     }
 
@@ -129,9 +137,15 @@ public sealed class FileService : IFileService
             file is null
             || !string.Equals(file.UserId, request.AuthenticatedUserId, StringComparison.Ordinal)
         )
+        {
             throw new FileRecordNotFoundException($"File {request.Id} not found.");
+        }
+
         if (file.StorageKey is null)
+        {
             throw new FileRecordNotFoundException($"File {request.Id} has no storage key.");
+        }
+
         return await _storage.OpenReadAsync(file.StorageKey, cancellationToken);
     }
 
@@ -145,13 +159,21 @@ public sealed class FileService : IFileService
             file is null
             || !string.Equals(file.UserId, request.AuthenticatedUserId, StringComparison.Ordinal)
         )
+        {
             throw new FileRecordNotFoundException($"File {request.Id} not found.");
-        if (file.StorageKey is null)
-            throw new FileRecordNotFoundException($"File {request.Id} has no storage key.");
-        if (file.ExtractionInfo is not null && !request.Force)
-            return file.ExtractionInfo;
+        }
 
-        using var stream = await _storage.OpenReadAsync(file.StorageKey, cancellationToken);
+        if (file.StorageKey is null)
+        {
+            throw new FileRecordNotFoundException($"File {request.Id} has no storage key.");
+        }
+
+        if (file.ExtractionInfo is not null && !request.Force)
+        {
+            return file.ExtractionInfo;
+        }
+
+        await using var stream = await _storage.OpenReadAsync(file.StorageKey, cancellationToken);
         using var memoryStream = new MemoryStream();
         await stream.CopyToAsync(memoryStream, cancellationToken);
         var extracted = await _fileExtractionService.ExtractExpenseInformationAsync(

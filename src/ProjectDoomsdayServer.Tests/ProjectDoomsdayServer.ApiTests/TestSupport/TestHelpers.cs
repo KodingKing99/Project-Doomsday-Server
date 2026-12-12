@@ -24,5 +24,8 @@ public static class TestHelpers
         return bytes;
     }
 
-    public static byte[] CreateTextContent(string text) => System.Text.Encoding.UTF8.GetBytes(text);
+    public static byte[] CreateTextContent(string text)
+    {
+        return System.Text.Encoding.UTF8.GetBytes(text);
+    }
 }

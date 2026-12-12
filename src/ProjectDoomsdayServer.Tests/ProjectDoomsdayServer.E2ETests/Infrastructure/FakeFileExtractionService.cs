@@ -1,4 +1,3 @@
-using ProjectDoomsdayServer.Application.Interfaces;
 using ProjectDoomsdayServer.Application.Ports.Services.TextExtraction;
 using ProjectDoomsdayServer.Domain.Models.TextExtraction;
 
@@ -19,8 +18,9 @@ public sealed class FakeFileExtractionService : IFileTextExtractionService
         return Task.FromResult(CreateSample());
     }
 
-    public static ExtractionInfo CreateSample() =>
-        new()
+    public static ExtractionInfo CreateSample()
+    {
+        return new()
         {
             ExtractedAtUtc = new DateTimeOffset(2026, 9, 23, 17, 4, 11, TimeSpan.Zero),
             Source = "Fake",
@@ -84,4 +84,5 @@ public sealed class FakeFileExtractionService : IFileTextExtractionService
                 },
             ],
         };
+    }
 }

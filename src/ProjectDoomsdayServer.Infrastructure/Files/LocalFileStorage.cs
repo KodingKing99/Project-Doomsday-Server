@@ -22,7 +22,7 @@ public sealed class LocalFileStorage : IFileStorage
     public async Task SaveAsync(string key, Stream content, CancellationToken ct)
     {
         var path = PathFor(key);
-        using var fs = File.Create(path);
+        await using var fs = File.Create(path);
         await content.CopyToAsync(fs, ct);
     }
 
@@ -30,7 +30,10 @@ public sealed class LocalFileStorage : IFileStorage
     {
         var path = PathFor(key);
         if (!File.Exists(path))
+        {
             throw new FileNotFoundException();
+        }
+
         return Task.FromResult<Stream>(File.OpenRead(path));
     }
 
@@ -38,12 +41,17 @@ public sealed class LocalFileStorage : IFileStorage
     {
         var path = PathFor(key);
         if (File.Exists(path))
+        {
             File.Delete(path);
+        }
+
         return Task.CompletedTask;
     }
 
-    public Task<bool> ExistsAsync(string key, CancellationToken ct) =>
-        Task.FromResult(File.Exists(PathFor(key)));
+    public Task<bool> ExistsAsync(string key, CancellationToken ct)
+    {
+        return Task.FromResult(File.Exists(PathFor(key)));
+    }
 
     public Task<string> GetPresignedUploadUrlAsync(string key, CancellationToken ct)
     {

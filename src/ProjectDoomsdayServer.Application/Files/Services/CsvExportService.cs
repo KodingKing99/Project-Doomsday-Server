@@ -6,7 +6,7 @@ using ProjectDoomsdayServer.Domain.Models.TextExtraction;
 
 namespace ProjectDoomsdayServer.Application.Files.Services;
 
-public sealed class CsvExportService : IFileExportService
+public sealed class CsvExportService(IFileService fileService) : IFileExportService
 {
     private const string TextFallback = "N/A";
     private const string CalendarDateFormat = "yyyy-MM-dd";
@@ -30,12 +30,7 @@ public sealed class CsvExportService : IFileExportService
         "LineItem.ExpenseRow",
     ];
 
-    private readonly IFileService _fileService;
-
-    public CsvExportService(IFileService fileService)
-    {
-        _fileService = fileService;
-    }
+    private readonly IFileService _fileService = fileService;
 
     public async Task<string> ExportFile(
         ExportFileRequest request,
@@ -71,7 +66,7 @@ public sealed class CsvExportService : IFileExportService
 
             if (expense.LineItems.Count == 0)
             {
-                AppendRow(builder, [.. expenseCells, .. LineItemCells(null)]);
+                AppendRow(builder, [.. expenseCells, .. LineItemCells(lineItem: null)]);
                 continue;
             }
 
@@ -84,7 +79,9 @@ public sealed class CsvExportService : IFileExportService
         return builder.ToString();
     }
 
-    private static string[] LineItemCells(LineItem? lineItem) =>
+    private static string[] LineItemCells(LineItem? lineItem)
+    {
+        return
         [
             CreateTextCsvField(lineItem?.Item),
             CreateAmmountCsvField(lineItem?.Quantity),
@@ -93,22 +90,33 @@ public sealed class CsvExportService : IFileExportService
             CreateTextCsvField(lineItem?.ProductCode),
             CreateTextCsvField(lineItem?.ExpenseRow),
         ];
+    }
 
-    private static string CreateTextCsvField(ExtractedField? field) => field?.Text ?? TextFallback;
+    private static string CreateTextCsvField(ExtractedField? field)
+    {
+        return field?.Text ?? TextFallback;
+    }
 
-    private static string CreateAmmountCsvField(AmountField? field) =>
-        field?.Amount?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+    private static string CreateAmmountCsvField(AmountField? field)
+    {
+        return field?.Amount?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+    }
 
-    private static string CreateDateCsvField(DateField? field) =>
-        field?.Date?.ToString(CalendarDateFormat, CultureInfo.InvariantCulture) ?? string.Empty;
+    private static string CreateDateCsvField(DateField? field)
+    {
+        return field?.Date?.ToString(CalendarDateFormat, CultureInfo.InvariantCulture)
+            ?? string.Empty;
+    }
 
     private static void AppendRow(StringBuilder builder, IEnumerable<string> cells)
     {
         builder.AppendJoin(',', cells.Select(Escape)).Append("\r\n");
     }
 
-    private static string Escape(string value) =>
-        value.IndexOfAny([',', '"', '\r', '\n']) < 0
+    private static string Escape(string value)
+    {
+        return value.IndexOfAny([',', '"', '\r', '\n']) < 0
             ? value
-            : "\"" + value.Replace("\"", "\"\"") + "\"";
+            : "\"" + value.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+    }
 }

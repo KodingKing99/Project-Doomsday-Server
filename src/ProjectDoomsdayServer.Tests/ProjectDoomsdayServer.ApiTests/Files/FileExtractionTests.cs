@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using FluentAssertions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -33,8 +32,9 @@ public class FileExtractionTests : IClassFixture<CustomWebApplicationFactory>
             .Returns(_ => Task.FromResult(CreateExtraction(FirstVendorName)));
     }
 
-    private static ExtractionInfo CreateExtraction(string vendorName) =>
-        new()
+    private static ExtractionInfo CreateExtraction(string vendorName)
+    {
+        return new()
         {
             ExtractedAtUtc = DateTimeOffset.UtcNow,
             Source = ExtractionSource,
@@ -54,6 +54,7 @@ public class FileExtractionTests : IClassFixture<CustomWebApplicationFactory>
                 },
             ],
         };
+    }
 
     private async Task<File> CreateFileAsync(HttpClient client, bool withStorageKey = true)
     {
@@ -69,12 +70,16 @@ public class FileExtractionTests : IClassFixture<CustomWebApplicationFactory>
         response.EnsureSuccessStatusCode();
         var file = (await response.Content.ReadFromJsonAsync<CreateFileResult>())!.File;
         if (!withStorageKey)
+        {
             _factory.FileRecords[file.Id!].StorageKey = null;
+        }
+
         return file;
     }
 
-    private Task<int> ExtractionCallCount() =>
-        Task.FromResult(
+    private Task<int> ExtractionCallCount()
+    {
+        return Task.FromResult(
             _factory
                 .FileExtractionServiceSubstitute.ReceivedCalls()
                 .Count(call =>
@@ -85,6 +90,7 @@ public class FileExtractionTests : IClassFixture<CustomWebApplicationFactory>
                     )
                 )
         );
+    }
 
     [Fact]
     public async Task Extract_Returns200WithTypedBody_AndStoresOnRecord()
@@ -94,7 +100,10 @@ public class FileExtractionTests : IClassFixture<CustomWebApplicationFactory>
         var file = await CreateFileAsync(client);
 
         // Act
-        var response = await client.PostAsync(FileRoutes.ExtractExpenseInfo(file.Id!), null);
+        var response = await client.PostAsync(
+            FileRoutes.ExtractExpenseInfo(file.Id!),
+            content: null
+        );
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -111,8 +120,8 @@ public class FileExtractionTests : IClassFixture<CustomWebApplicationFactory>
         var file = await CreateFileAsync(client);
 
         // Act
-        await client.PostAsync(FileRoutes.ExtractExpenseInfo(file.Id!), null);
-        var second = await client.PostAsync(FileRoutes.ExtractExpenseInfo(file.Id!), null);
+        await client.PostAsync(FileRoutes.ExtractExpenseInfo(file.Id!), content: null);
+        var second = await client.PostAsync(FileRoutes.ExtractExpenseInfo(file.Id!), content: null);
 
         // Assert
         second.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -125,7 +134,7 @@ public class FileExtractionTests : IClassFixture<CustomWebApplicationFactory>
         // Arrange
         var client = _factory.CreateClientAs(TestConstants.UserA);
         var file = await CreateFileAsync(client);
-        await client.PostAsync(FileRoutes.ExtractExpenseInfo(file.Id!), null);
+        await client.PostAsync(FileRoutes.ExtractExpenseInfo(file.Id!), content: null);
         _factory
             .FileExtractionServiceSubstitute.ExtractExpenseInformationAsync(
                 Arg.Any<MemoryStream>(),
@@ -136,7 +145,7 @@ public class FileExtractionTests : IClassFixture<CustomWebApplicationFactory>
         // Act
         var response = await client.PostAsync(
             FileRoutes.ExtractExpenseInfo(file.Id!, force: true),
-            null
+            content: null
         );
 
         // Assert
@@ -158,7 +167,7 @@ public class FileExtractionTests : IClassFixture<CustomWebApplicationFactory>
         // Act
         var response = await _factory
             .CreateClientAs(TestConstants.UserB)
-            .PostAsync(FileRoutes.ExtractExpenseInfo(file.Id!), null);
+            .PostAsync(FileRoutes.ExtractExpenseInfo(file.Id!), content: null);
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -172,7 +181,10 @@ public class FileExtractionTests : IClassFixture<CustomWebApplicationFactory>
         var file = await CreateFileAsync(client, withStorageKey: false);
 
         // Act
-        var response = await client.PostAsync(FileRoutes.ExtractExpenseInfo(file.Id!), null);
+        var response = await client.PostAsync(
+            FileRoutes.ExtractExpenseInfo(file.Id!),
+            content: null
+        );
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -192,8 +204,8 @@ public class FileExtractionTests : IClassFixture<CustomWebApplicationFactory>
         var file = await CreateFileAsync(client);
 
         // Act
-        await client.PostAsync(FileRoutes.ExtractExpenseInfo(file.Id!), null);
-        await client.PostAsync(FileRoutes.ExtractExpenseInfo(file.Id!), null);
+        await client.PostAsync(FileRoutes.ExtractExpenseInfo(file.Id!), content: null);
+        await client.PostAsync(FileRoutes.ExtractExpenseInfo(file.Id!), content: null);
 
         // Assert
         _factory.FileRecords[file.Id!].ExtractionInfo!.Expenses.Should().BeEmpty();
@@ -214,7 +226,10 @@ public class FileExtractionTests : IClassFixture<CustomWebApplicationFactory>
         var file = await CreateFileAsync(client);
 
         // Act
-        var response = await client.PostAsync(FileRoutes.ExtractExpenseInfo(file.Id!), null);
+        var response = await client.PostAsync(
+            FileRoutes.ExtractExpenseInfo(file.Id!),
+            content: null
+        );
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
@@ -227,7 +242,7 @@ public class FileExtractionTests : IClassFixture<CustomWebApplicationFactory>
         // Arrange
         var client = _factory.CreateClientAs(TestConstants.UserA);
         var file = await CreateFileAsync(client);
-        await client.PostAsync(FileRoutes.ExtractExpenseInfo(file.Id!), null);
+        await client.PostAsync(FileRoutes.ExtractExpenseInfo(file.Id!), content: null);
 
         // Act
         var put = await client.PutAsJsonAsync(
@@ -251,7 +266,7 @@ public class FileExtractionTests : IClassFixture<CustomWebApplicationFactory>
         // Arrange
         var client = _factory.CreateClientAs(TestConstants.UserA);
         var file = await CreateFileAsync(client);
-        await client.PostAsync(FileRoutes.ExtractExpenseInfo(file.Id!), null);
+        await client.PostAsync(FileRoutes.ExtractExpenseInfo(file.Id!), content: null);
 
         // Act
         var single = await client.GetFromJsonAsync<File>(FileRoutes.ById(file.Id!));

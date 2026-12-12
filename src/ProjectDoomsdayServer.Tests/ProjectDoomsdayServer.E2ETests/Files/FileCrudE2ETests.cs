@@ -1,8 +1,7 @@
+using System.Globalization;
 using System.Net;
-using System.Net.Http.Json;
 using Amazon.S3;
 using FluentAssertions;
-using ProjectDoomsdayServer.Application.Files.Requests;
 using ProjectDoomsdayServer.Application.Files.Results;
 using ProjectDoomsdayServer.Domain.Models.Input;
 using ProjectDoomsdayServer.E2ETests.Infrastructure;
@@ -12,17 +11,15 @@ using File = ProjectDoomsdayServer.Domain.DbModels.File;
 namespace ProjectDoomsdayServer.E2ETests.Files;
 
 [Collection(E2ETestCollectionDefinition.CollectionName)]
-public sealed class FileCrudE2ETests : IAsyncLifetime
+public sealed class FileCrudE2ETests(E2EInfrastructureFixture infra) : IAsyncLifetime
 {
     private const string DefaultFileName = "test.txt";
     private const string UpdatedFileName = "updated.txt";
     private const int DefaultSizeBytes = 100;
 
-    private readonly E2EInfrastructureFixture _infra;
+    private readonly E2EInfrastructureFixture _infra = infra;
     private E2EWebApplicationFactory _factory = default!;
     private readonly HttpClient _rawHttpClient = new();
-
-    public FileCrudE2ETests(E2EInfrastructureFixture infra) => _infra = infra;
 
     public Task InitializeAsync()
     {
@@ -185,7 +182,7 @@ public sealed class FileCrudE2ETests : IAsyncLifetime
         {
             var r = new CreateFileInput
             {
-                FileName = $"file{i}.txt",
+                FileName = string.Create(CultureInfo.InvariantCulture, $"file{i}.txt"),
                 ContentType = TestConstants.PlainTextContentType,
                 SizeBytes = i * 100,
             };
