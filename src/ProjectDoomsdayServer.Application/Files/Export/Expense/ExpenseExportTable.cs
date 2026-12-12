@@ -1,7 +1,7 @@
 using ProjectDoomsdayServer.Domain.Models.TextExtraction;
 using File = ProjectDoomsdayServer.Domain.DbModels.File;
 
-namespace ProjectDoomsdayServer.Application.Files.Services;
+namespace ProjectDoomsdayServer.Application.Files.Export.Expense;
 
 public static class ExpenseExportTable
 {

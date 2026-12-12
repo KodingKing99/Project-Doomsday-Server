@@ -1,8 +1,8 @@
 using ClosedXML.Excel;
 using FluentAssertions;
 using NSubstitute;
+using ProjectDoomsdayServer.Application.Files.Export.Expense;
 using ProjectDoomsdayServer.Application.Files.Requests;
-using ProjectDoomsdayServer.Application.Files.Services;
 using ProjectDoomsdayServer.Application.Interfaces;
 using ProjectDoomsdayServer.Domain.Models.TextExtraction;
 using ProjectDoomsdayServer.Infrastructure.Files;

@@ -1,4 +1,4 @@
-namespace ProjectDoomsdayServer.Application.Files.Services;
+namespace ProjectDoomsdayServer.Application.Files.Export.Expense;
 
 /// <summary>
 /// A single typed export cell. Exactly one of the values is set, or none when the value is missing.
