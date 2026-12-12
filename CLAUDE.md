@@ -13,7 +13,7 @@ dotnet csharpier format .                              # Format code (CSharpier)
 
 ## Architecture
 
-.NET 9 hexagonal/clean architecture. Dependency flow (outside-in): `WebApi → Infrastructure → Application → Domain`
+.NET 11 hexagonal/clean architecture. Dependency flow (outside-in): `WebApi → Infrastructure → Application → Domain`
 
 - **Domain** — Pure models. `File` entity, config POCOs (`MongoDbConfig`, `S3Config`).
 - **Application** — Business logic. `IFileService`/`FileService` orchestrates operations. Ports: `IFileStorage`, `IFileRepository`.
@@ -40,11 +40,11 @@ dotnet csharpier format .                              # Format code (CSharpier)
 
 ## Test Patterns
 
-**ApiTests** (`src/ProjectDoomsdayServer.ApiTests/`) — Fast, no Docker.
+**ApiTests** (`src/ProjectDoomsdayServer.Tests/ProjectDoomsdayServer.ApiTests/`) — Fast, no Docker.
 - `IClassFixture<CustomWebApplicationFactory>` with NSubstitute mocks for `IFileStorage` and `IFileRepository`.
 - Factory tracks state via `SavedFiles`, `DeletedFileIds`, `FileRecords`. Call `factory.Reset()` between tests.
 
-**E2ETests** (`src/ProjectDoomsdayServer.E2ETests/`) — Full-stack, requires Docker.
+**E2ETests** (`src/ProjectDoomsdayServer.Tests/ProjectDoomsdayServer.E2ETests/`) — Full-stack, requires Docker.
 - `ICollectionFixture<E2EInfrastructureFixture>` (shared containers) + per-class `E2EWebApplicationFactory`.
 - Testcontainers spins up MongoDB (`mongo:7.0`) and MinIO. Test isolation via `UniqueUserId()` — no teardown needed.
 - `_appClient` → in-process server; `_rawHttpClient` → MinIO for presigned PUT uploads.

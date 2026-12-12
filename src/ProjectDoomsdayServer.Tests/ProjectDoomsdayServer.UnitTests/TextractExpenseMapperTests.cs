@@ -1,3 +1,4 @@
+using System.Globalization;
 using Amazon.Textract.Model;
 using FluentAssertions;
 using ProjectDoomsdayServer.Infrastructure.Files;
@@ -179,18 +180,20 @@ public class TextractExpenseMapperTests
     }
 
     [Theory]
-    [InlineData("$1,234.50", 1234.50)]
-    [InlineData("11.52", 11.52)]
+    [InlineData("$1,234.50", "1234.50")]
+    [InlineData("11.52", "11.52")]
     [InlineData("abc", null)]
     [InlineData("", null)]
     [InlineData(null, null)]
-    public void ParseAmount_HandlesEdgeCases(string? text, double? expected)
+    public void ParseAmount_HandlesEdgeCases(string? text, string? expected)
     {
         // Act
         var result = TextractExpenseMapper.ParseAmount(text);
 
         // Assert
-        result.Should().Be(expected is null ? null : (decimal)expected);
+        result
+            .Should()
+            .Be(expected is null ? null : decimal.Parse(expected, CultureInfo.InvariantCulture));
     }
 
     [Theory]
