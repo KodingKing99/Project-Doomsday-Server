@@ -3,9 +3,6 @@ using File = ProjectDoomsdayServer.Domain.DbModels.File;
 
 namespace ProjectDoomsdayServer.Application.Files.Services;
 
-/// <summary>
-/// Format-agnostic tabular view of a file's extracted expenses, shared by all exporters.
-/// </summary>
 public static class ExpenseExportTable
 {
     public const string TextFallback = "N/A";
@@ -29,9 +26,6 @@ public static class ExpenseExportTable
         "LineItem.ExpenseRow",
     ];
 
-    /// <summary>
-    /// One row per line item, one row for an expense without line items, none without extraction.
-    /// </summary>
     public static IReadOnlyList<IReadOnlyList<ExportCell>> BuildRows(File file)
     {
         var rows = new List<IReadOnlyList<ExportCell>>();
@@ -52,7 +46,7 @@ public static class ExpenseExportTable
 
             if (expense.LineItems.Count == 0)
             {
-                rows.Add([.. expenseCells, .. LineItemCells(null)]);
+                rows.Add([.. expenseCells, .. LineItemCells(lineItem: null)]);
                 continue;
             }
 
@@ -65,7 +59,9 @@ public static class ExpenseExportTable
         return rows;
     }
 
-    private static ExportCell[] LineItemCells(LineItem? lineItem) =>
+    private static ExportCell[] LineItemCells(LineItem? lineItem)
+    {
+        return
         [
             Text(lineItem?.Item),
             Number(lineItem?.Quantity),
@@ -74,11 +70,20 @@ public static class ExpenseExportTable
             Text(lineItem?.ProductCode),
             Text(lineItem?.ExpenseRow),
         ];
+    }
 
-    private static ExportCell Text(ExtractedField? field) =>
-        ExportCell.FromText(field?.Text ?? TextFallback);
+    private static ExportCell Text(ExtractedField? field)
+    {
+        return ExportCell.FromText(field?.Text ?? TextFallback);
+    }
 
-    private static ExportCell Number(AmountField? field) => ExportCell.FromNumber(field?.Amount);
+    private static ExportCell Number(AmountField? field)
+    {
+        return ExportCell.FromNumber(field?.Amount);
+    }
 
-    private static ExportCell Date(DateField? field) => ExportCell.FromDate(field?.Date);
+    private static ExportCell Date(DateField? field)
+    {
+        return ExportCell.FromDate(field?.Date);
+    }
 }

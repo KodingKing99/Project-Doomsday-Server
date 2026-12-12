@@ -2,8 +2,9 @@ using System.Security.Claims;
 using Amazon.S3;
 using Amazon.Textract;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using ProjectDoomsdayServer.Application.Files;
 using ProjectDoomsdayServer.Application.Files.Services;
 using ProjectDoomsdayServer.Application.Interfaces;
@@ -61,22 +62,10 @@ builder.Services.AddSwaggerGen(c =>
             BearerFormat = "JWT",
         }
     );
-    c.AddSecurityRequirement(
-        new OpenApiSecurityRequirement
-        {
-            {
-                new OpenApiSecurityScheme
-                {
-                    Reference = new OpenApiReference
-                    {
-                        Type = ReferenceType.SecurityScheme,
-                        Id = "Bearer",
-                    },
-                },
-                Array.Empty<string>()
-            },
-        }
-    );
+    c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = [],
+    });
 });
 
 var authEnabled = builder.Configuration.GetValue<bool>("Authentication:Enabled");
@@ -95,8 +84,7 @@ if (authEnabled)
                 ValidateIssuer = true,
                 ValidateAudience = false, // Access tokens don't validate the audience, that's a frontend concern
                 ValidateLifetime = true,
-                // Cognito puts user ID in "sub"
-                NameClaimType = "sub",
+                NameClaimType = JwtRegisteredClaimNames.Sub,
             };
             o.MapInboundClaims = false;
             var expectedClientId = builder.Configuration["Authentication:Cognito:Audience"];
@@ -148,4 +136,4 @@ if (authEnabled)
 app.MapHealthChecks("/health");
 app.MapControllers();
 
-app.Run();
+await app.RunAsync();

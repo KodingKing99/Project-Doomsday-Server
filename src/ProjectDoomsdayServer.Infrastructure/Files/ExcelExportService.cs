@@ -1,5 +1,4 @@
 using ClosedXML.Excel;
-using ProjectDoomsdayServer.Application.Files;
 using ProjectDoomsdayServer.Application.Files.Requests;
 using ProjectDoomsdayServer.Application.Files.Results;
 using ProjectDoomsdayServer.Application.Files.Services;
@@ -7,19 +6,14 @@ using ProjectDoomsdayServer.Application.Interfaces;
 
 namespace ProjectDoomsdayServer.Infrastructure.Files;
 
-public sealed class ExcelExportService : IFileExportService
+public sealed class ExcelExportService(IFileService fileService) : IFileExportService
 {
     public const string WorksheetName = "Expenses";
     public const string ExcelContentType =
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     public const string DateNumberFormat = "yyyy-mm-dd";
 
-    private readonly IFileService _fileService;
-
-    public ExcelExportService(IFileService fileService)
-    {
-        _fileService = fileService;
-    }
+    private readonly IFileService _fileService = fileService;
 
     public async Task<ExportFileResult> ExportFile(
         ExportFileRequest request,

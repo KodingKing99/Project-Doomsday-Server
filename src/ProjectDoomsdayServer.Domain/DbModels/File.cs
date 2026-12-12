@@ -14,6 +14,6 @@ public sealed class File
     public string? HashSha256 { get; set; }
     public DateTimeOffset CreatedAtUtc { get; init; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
-    public Dictionary<string, string> Metadata { get; init; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> Metadata { get; init; } = [with(StringComparer.Ordinal)];
     public ExtractionInfo? ExtractionInfo { get; set; }
 }

@@ -1,7 +1,3 @@
 namespace ProjectDoomsdayServer.Application.Exceptions;
 
-public sealed class FileRecordNotFoundException : Exception
-{
-    public FileRecordNotFoundException(string message)
-        : base(message) { }
-}
+public sealed class FileRecordNotFoundException(string message) : Exception(message);

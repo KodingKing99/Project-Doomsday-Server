@@ -6,17 +6,12 @@ using ProjectDoomsdayServer.Application.Interfaces;
 
 namespace ProjectDoomsdayServer.Application.Files.Services;
 
-public sealed class CsvExportService : IFileExportService
+public sealed class CsvExportService(IFileService fileService) : IFileExportService
 {
     private const string CalendarDateFormat = "yyyy-MM-dd";
     private const string CsvContentType = "text/csv";
 
-    private readonly IFileService _fileService;
-
-    public CsvExportService(IFileService fileService)
-    {
-        _fileService = fileService;
-    }
+    private readonly IFileService _fileService = fileService;
 
     public async Task<ExportFileResult> ExportFile(
         ExportFileRequest request,
@@ -46,19 +41,23 @@ public sealed class CsvExportService : IFileExportService
         );
     }
 
-    private static string FormatCell(ExportCell cell) =>
-        cell.Text
-        ?? cell.Number?.ToString(CultureInfo.InvariantCulture)
-        ?? cell.Date?.ToString(CalendarDateFormat, CultureInfo.InvariantCulture)
-        ?? string.Empty;
+    private static string FormatCell(ExportCell cell)
+    {
+        return cell.Text
+            ?? cell.Number?.ToString(CultureInfo.InvariantCulture)
+            ?? cell.Date?.ToString(CalendarDateFormat, CultureInfo.InvariantCulture)
+            ?? string.Empty;
+    }
 
     private static void AppendRow(StringBuilder builder, IEnumerable<string> cells)
     {
         builder.AppendJoin(',', cells.Select(Escape)).Append("\r\n");
     }
 
-    private static string Escape(string value) =>
-        value.IndexOfAny([',', '"', '\r', '\n']) < 0
+    private static string Escape(string value)
+    {
+        return value.IndexOfAny([',', '"', '\r', '\n']) < 0
             ? value
-            : "\"" + value.Replace("\"", "\"\"") + "\"";
+            : "\"" + value.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+    }
 }

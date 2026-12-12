@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProjectDoomsdayServer.Application.Files;
@@ -7,32 +6,25 @@ using ProjectDoomsdayServer.Application.Files.Results;
 using ProjectDoomsdayServer.Application.Interfaces;
 using ProjectDoomsdayServer.Domain.Models.Input;
 using ProjectDoomsdayServer.Domain.Models.TextExtraction;
+using ProjectDoomsdayServer.WebApi.Extensions;
 using File = ProjectDoomsdayServer.Domain.DbModels.File;
 
 namespace ProjectDoomsdayServer.WebApi.Controllers;
 
 [ApiController]
 [Route("files")]
-public sealed class FilesController : ControllerBase
+[Authorize]
+public sealed class FilesController(
+    IFileService fileService,
+    [FromKeyedServices(ExportFormats.Csv)] IFileExportService csvExportService,
+    [FromKeyedServices(ExportFormats.Excel)] IFileExportService excelExportService
+) : ControllerBase
 {
-    private readonly IFileService _fileService;
-
-    private readonly IFileExportService _csvExportService;
-    private readonly IFileExportService _excelExportService;
-
-    public FilesController(
-        IFileService fileService,
-        [FromKeyedServices(ExportFormats.Csv)] IFileExportService csvExportService,
-        [FromKeyedServices(ExportFormats.Excel)] IFileExportService excelExportService
-    )
-    {
-        _fileService = fileService;
-        _csvExportService = csvExportService;
-        _excelExportService = excelExportService;
-    }
+    private readonly IFileService _fileService = fileService;
+    private readonly IFileExportService _csvExportService = csvExportService;
+    private readonly IFileExportService _excelExportService = excelExportService;
 
     [HttpPost]
-    [Authorize]
     [ProducesResponseType<CreateFileResult>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -41,11 +33,7 @@ public sealed class FilesController : ControllerBase
         CancellationToken cancellationToken
     )
     {
-        var userId = User.FindFirstValue("sub");
-        if (userId is null)
-        {
-            return BadRequest("User not found");
-        }
+        var userId = User.GetUserId();
         var result = await _fileService.CreateAsync(
             new CreateFileRequest { Input = record, AuthenticatedUserId = userId },
             cancellationToken
@@ -54,7 +42,6 @@ public sealed class FilesController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    [Authorize]
     [ProducesResponseType<File>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -65,12 +52,12 @@ public sealed class FilesController : ControllerBase
         CancellationToken cancellationToken
     )
     {
-        var userId = User.FindFirstValue("sub");
-        if (userId is null)
-            return BadRequest("User must be authenticated");
+        var userId = User.GetUserId();
 
         if (string.IsNullOrEmpty(record.FileName))
+        {
             return BadRequest("FileName is required.");
+        }
 
         var result = await _fileService.UpdateAsync(
             new UpdateFileRequest
@@ -81,7 +68,7 @@ public sealed class FilesController : ControllerBase
                 ContentType = record.ContentType,
                 SizeBytes = record.SizeBytes,
                 HashSha256 = record.HashSha256,
-                Metadata = record.Metadata ?? new(StringComparer.Ordinal),
+                Metadata = record.Metadata ?? [with(StringComparer.Ordinal)],
             },
             cancellationToken
         );
@@ -89,7 +76,6 @@ public sealed class FilesController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize]
     [ProducesResponseType<IReadOnlyList<File>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -99,11 +85,7 @@ public sealed class FilesController : ControllerBase
         CancellationToken cancellationToken = default
     )
     {
-        var userId = User.FindFirstValue("sub");
-        if (userId is null)
-        {
-            return BadRequest("User must be authenticated");
-        }
+        var userId = User.GetUserId();
         take = Math.Clamp(take, 1, 200);
         return Ok(
             await _fileService.ListAsync(
@@ -119,18 +101,12 @@ public sealed class FilesController : ControllerBase
     }
 
     [HttpGet("{id}")]
-    [Authorize]
     [ProducesResponseType<File>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<File>> GetById(string id, CancellationToken cancellationToken)
     {
-        var userId = User.FindFirstValue("sub");
-        if (userId is null)
-        {
-            return BadRequest("User must be authenticated");
-        }
+        var userId = User.GetUserId();
         var file = await _fileService.GetAsync(
             new GetFileRequest { Id = id, AuthenticatedUserId = userId },
             cancellationToken
@@ -139,16 +115,12 @@ public sealed class FilesController : ControllerBase
     }
 
     [HttpGet("{id}/content")]
-    [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Download(string id, CancellationToken cancellationToken)
     {
-        var userId = User.FindFirstValue("sub");
-        if (userId is null)
-            return BadRequest("User must be authenticated");
+        var userId = User.GetUserId();
 
         var fileMetadata = await _fileService.GetAsync(
             new GetFileRequest { Id = id, AuthenticatedUserId = userId },
@@ -163,16 +135,12 @@ public sealed class FilesController : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Delete(string id, CancellationToken cancellationToken)
     {
-        var userId = User.FindFirstValue("sub");
-        if (userId is null)
-            return BadRequest("User must be authenticated");
+        var userId = User.GetUserId();
 
         await _fileService.DeleteAsync(
             new DeleteFileRequest { Id = id, AuthenticatedUserId = userId },
@@ -182,7 +150,6 @@ public sealed class FilesController : ControllerBase
     }
 
     [HttpPost("{id}/extractExpenseInfo")]
-    [Authorize]
     [ProducesResponseType<ExtractionInfo>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -193,9 +160,7 @@ public sealed class FilesController : ControllerBase
         CancellationToken cancellationToken = default
     )
     {
-        var userId = User.FindFirstValue("sub");
-        if (userId is null)
-            return BadRequest("User must be authenticated");
+        var userId = User.GetUserId();
         var result = await _fileService.ExtractExpenseInformationAsync(
             new ExtractExpenseImageInfoRequest
             {
@@ -209,9 +174,7 @@ public sealed class FilesController : ControllerBase
     }
 
     [HttpGet("{id}/export/csv")]
-    [Authorize]
     [ProducesResponseType<FileContentResult>(StatusCodes.Status200OK, "text/csv")]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> ExportToCsv(
@@ -219,9 +182,7 @@ public sealed class FilesController : ControllerBase
         CancellationToken cancellationToken = default
     )
     {
-        var userId = User.FindFirstValue("sub");
-        if (userId is null)
-            return BadRequest("User must be authenticated");
+        var userId = User.GetUserId();
         var result = await _csvExportService.ExportFile(
             new ExportFileRequest { AuthenticatedUserId = userId, FileId = id },
             cancellationToken
@@ -230,12 +191,10 @@ public sealed class FilesController : ControllerBase
     }
 
     [HttpGet("{id}/export/excel")]
-    [Authorize]
     [ProducesResponseType<FileContentResult>(
         StatusCodes.Status200OK,
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> ExportToExcel(
@@ -243,9 +202,7 @@ public sealed class FilesController : ControllerBase
         CancellationToken cancellationToken = default
     )
     {
-        var userId = User.FindFirstValue("sub");
-        if (userId is null)
-            return BadRequest("User must be authenticated");
+        var userId = User.GetUserId();
         var result = await _excelExportService.ExportFile(
             new ExportFileRequest { AuthenticatedUserId = userId, FileId = id },
             cancellationToken

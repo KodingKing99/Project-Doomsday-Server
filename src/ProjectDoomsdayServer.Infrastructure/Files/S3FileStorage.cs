@@ -6,16 +6,10 @@ using ProjectDoomsdayServer.Domain.Configuration;
 
 namespace ProjectDoomsdayServer.Infrastructure.Files;
 
-public class S3FileStorage : IFileStorage
+public class S3FileStorage(IAmazonS3 s3Client, IOptions<S3Config> config) : IFileStorage
 {
-    private readonly IAmazonS3 _s3Client;
-    private readonly S3Config _config;
-
-    public S3FileStorage(IAmazonS3 s3Client, IOptions<S3Config> config)
-    {
-        _s3Client = s3Client;
-        _config = config.Value;
-    }
+    private readonly IAmazonS3 _s3Client = s3Client;
+    private readonly S3Config _config = config.Value;
 
     public async Task SaveAsync(string key, Stream content, CancellationToken ct)
     {
@@ -52,7 +46,7 @@ public class S3FileStorage : IFileStorage
         }
     }
 
-    public Task<string> GetPresignedUploadUrlAsync(string key, CancellationToken ct)
+    public async Task<string> GetPresignedUploadUrlAsync(string key, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
 
@@ -73,7 +67,7 @@ public class S3FileStorage : IFileStorage
             Protocol = protocol,
         };
 
-        var url = _s3Client.GetPreSignedURL(request);
-        return Task.FromResult(url);
+        var url = await _s3Client.GetPreSignedURLAsync(request);
+        return url;
     }
 }

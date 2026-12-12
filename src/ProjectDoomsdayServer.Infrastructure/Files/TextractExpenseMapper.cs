@@ -35,18 +35,21 @@ public static class TextractExpenseMapper
         {
             ExtractedAtUtc = extractedAtUtc,
             Source = SourceName,
-            RawText = string.Join("\n", documents.SelectMany(ExtractLineTexts)),
-            Expenses = documents.Select(MapExpense).ToList(),
+            RawText = string.Join('\n', documents.SelectMany(ExtractLineTexts)),
+            Expenses = [.. documents.Select(MapExpense)],
         };
     }
 
     public static decimal? ParseAmount(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
+        {
             return null;
-        var cleaned = new string(
-            text.Where(character => char.IsDigit(character) || character is '.' or '-').ToArray()
-        );
+        }
+
+        var cleaned = new string([
+            .. text.Where(character => char.IsDigit(character) || character is '.' or '-'),
+        ]);
         return decimal.TryParse(
             cleaned,
             NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
@@ -60,7 +63,10 @@ public static class TextractExpenseMapper
     public static DateOnly? ParseDate(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
+        {
             return null;
+        }
+
         return DateOnly.TryParseExact(
             text.Trim(),
             _dateFormats,
@@ -72,12 +78,14 @@ public static class TextractExpenseMapper
             : null;
     }
 
-    private static IEnumerable<string> ExtractLineTexts(ExpenseDocument document) =>
-        (document.Blocks ?? [])
+    private static IEnumerable<string> ExtractLineTexts(ExpenseDocument document)
+    {
+        return (document.Blocks ?? [])
             .Where(block =>
                 block.BlockType == Amazon.Textract.BlockType.LINE && block.Text is not null
             )
             .Select(block => block.Text);
+    }
 
     private static Expense MapExpense(ExpenseDocument document)
     {
@@ -94,16 +102,16 @@ public static class TextractExpenseMapper
             Tax = BestOfType(summaryFields, "TAX", MapAmountField),
             Total = BestOfType(summaryFields, "TOTAL", MapAmountField),
             AmountPaid = BestOfType(summaryFields, "AMOUNT_PAID", MapAmountField),
-            SummaryFields = summaryFields.Select(MapField).ToList(),
+            SummaryFields = [.. summaryFields.Select(MapField)],
+            LineItems =
+            [
+                .. (document.LineItemGroups ?? []).SelectMany(group =>
+                    (group.LineItems ?? []).Select(item =>
+                        MapLineItem(group.LineItemGroupIndex ?? 0, item)
+                    )
+                ),
+            ],
         };
-
-        expense.LineItems = (document.LineItemGroups ?? [])
-            .SelectMany(group =>
-                (group.LineItems ?? []).Select(item =>
-                    MapLineItem(group.LineItemGroupIndex ?? 0, item)
-                )
-            )
-            .ToList();
         return expense;
     }
 
@@ -128,10 +136,12 @@ public static class TextractExpenseMapper
             Price = BestOfType(fields, "PRICE", MapAmountField),
             ProductCode = BestOfType(fields, "PRODUCT_CODE", MapField),
             ExpenseRow = BestOfType(fields, "EXPENSE_ROW", MapField),
-            OtherFields = fields
-                .Where(field => !mappedTypes.Contains(field.Type?.Text, StringComparer.Ordinal))
-                .Select(MapField)
-                .ToList(),
+            OtherFields =
+            [
+                .. fields
+                    .Where(field => !mappedTypes.Contains(field.Type?.Text, StringComparer.Ordinal))
+                    .Select(MapField),
+            ],
         };
     }
 
@@ -149,8 +159,10 @@ public static class TextractExpenseMapper
         return best is null ? null : map(best);
     }
 
-    private static ExtractedField MapField(ExpenseField field) =>
-        ApplyCommon(new ExtractedField(), field);
+    private static ExtractedField MapField(ExpenseField field)
+    {
+        return ApplyCommon(new ExtractedField(), field);
+    }
 
     private static AmountField MapAmountField(ExpenseField field)
     {
@@ -184,7 +196,10 @@ public static class TextractExpenseMapper
     )
     {
         if (geometry?.BoundingBox is null)
+        {
             return null;
+        }
+
         return new DomainGeometry
         {
             PageNumber = pageNumber,
@@ -195,9 +210,14 @@ public static class TextractExpenseMapper
                 Width = geometry.BoundingBox.Width ?? 0,
                 Height = geometry.BoundingBox.Height ?? 0,
             },
-            Polygon = (geometry.Polygon ?? [])
-                .Select(point => new DomainPoint { X = point.X ?? 0, Y = point.Y ?? 0 })
-                .ToList(),
+            Polygon =
+            [
+                .. (geometry.Polygon ?? []).Select(point => new DomainPoint
+                {
+                    X = point.X ?? 0,
+                    Y = point.Y ?? 0,
+                }),
+            ],
         };
     }
 }
