@@ -117,4 +117,66 @@ public class FileCrudIntegrationTests : IClassFixture<CustomWebApplicationFactor
         // Assert - content comes from mocked storage
         downloadResponse.StatusCode.Should().Be(HttpStatusCode.OK);
     }
+
+    [Fact]
+    public async Task Update_EmptyFileName_Returns400()
+    {
+        // Arrange
+        var createResponse = await _client.PostAsJsonAsync(
+            FileRoutes.Base,
+            new CreateFileInput
+            {
+                FileName = IntegrationTestFileName,
+                ContentType = TestConstants.PlainTextContentType,
+                SizeBytes = 100,
+            }
+        );
+        var createResult = await createResponse.Content.ReadFromJsonAsync<CreateFileResult>();
+        var updatedRecord = new File
+        {
+            FileName = "",
+            ContentType = TestConstants.PlainTextContentType,
+        };
+
+        // Act
+        var response = await _client.PutAsJsonAsync(
+            FileRoutes.ById(createResult!.File.Id!),
+            updatedRecord
+        );
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Update_NullMetadata_Returns400()
+    {
+        // Arrange
+        var createResponse = await _client.PostAsJsonAsync(
+            FileRoutes.Base,
+            new CreateFileInput
+            {
+                FileName = IntegrationTestFileName,
+                ContentType = TestConstants.PlainTextContentType,
+                SizeBytes = 100,
+            }
+        );
+        var createResult = await createResponse.Content.ReadFromJsonAsync<CreateFileResult>();
+        var payload = new
+        {
+            FileName = UpdatedFileName,
+            ContentType = TestConstants.PlainTextContentType,
+            SizeBytes = 2048,
+            Metadata = (Dictionary<string, string>?)null,
+        };
+
+        // Act
+        var response = await _client.PutAsJsonAsync(
+            FileRoutes.ById(createResult!.File.Id!),
+            payload
+        );
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
 }

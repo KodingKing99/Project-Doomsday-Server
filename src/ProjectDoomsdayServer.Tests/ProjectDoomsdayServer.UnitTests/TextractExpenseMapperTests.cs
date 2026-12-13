@@ -8,6 +8,8 @@ namespace ProjectDoomsdayServer.UnitTests;
 public class TextractExpenseMapperTests
 {
     private const string OtherFieldText = "x";
+    private const string ReceiptDateType = "INVOICE_RECEIPT_DATE";
+    private const string UnparseableDateText = "not a date";
 
     private static readonly DateTimeOffset _extractedAt = new(2026, 9, 23, 17, 0, 0, TimeSpan.Zero);
 
@@ -16,6 +18,43 @@ public class TextractExpenseMapperTests
         return TextractExpenseMapper
             .Map(McDonaldsReceiptResponse.Create(), _extractedAt)
             .Expenses.Single();
+    }
+
+    private static Domain.Models.TextExtraction.ExtractedField MapSingleSummaryField(
+        ExpenseField field
+    )
+    {
+        var response = new AnalyzeExpenseResponse
+        {
+            ExpenseDocuments = [new ExpenseDocument { ExpenseIndex = 1, SummaryFields = [field] }],
+        };
+        return TextractExpenseMapper
+            .Map(response, _extractedAt)
+            .Expenses.Single()
+            .SummaryFields.Single();
+    }
+
+    private static Domain.Models.TextExtraction.DateField MapReceiptDate(string? text)
+    {
+        var response = new AnalyzeExpenseResponse
+        {
+            ExpenseDocuments =
+            [
+                new ExpenseDocument
+                {
+                    ExpenseIndex = 1,
+                    SummaryFields =
+                    [
+                        new ExpenseField
+                        {
+                            Type = new ExpenseType { Text = ReceiptDateType },
+                            ValueDetection = new ExpenseDetection { Text = text },
+                        },
+                    ],
+                },
+            ],
+        };
+        return TextractExpenseMapper.Map(response, _extractedAt).Expenses.Single().ReceiptDate!;
     }
 
     [Fact]
@@ -208,5 +247,129 @@ public class TextractExpenseMapperTests
 
         // Assert
         result.Should().Be(new DateOnly(year, month, day));
+    }
+
+    [Fact]
+    public void Map_FieldWithAllNullParts_MapsToDefaults()
+    {
+        // Arrange
+        var field = new ExpenseField();
+
+        // Act
+        var result = MapSingleSummaryField(field);
+
+        // Assert
+        result.Type.Should().BeEmpty();
+        result.Label.Should().BeNull();
+        result.LabelConfidence.Should().BeNull();
+        result.Text.Should().BeEmpty();
+        result.Confidence.Should().Be(0);
+        result.Geometry.Should().BeNull();
+    }
+
+    [Fact]
+    public void Map_ValueDetectionWithNullGeometry_HasNullGeometry()
+    {
+        // Arrange
+        var field = new ExpenseField { ValueDetection = new ExpenseDetection { Text = "a" } };
+
+        // Act
+        var result = MapSingleSummaryField(field);
+
+        // Assert
+        result.Geometry.Should().BeNull();
+    }
+
+    [Fact]
+    public void Map_GeometryWithNullBoundingBox_HasNullGeometry()
+    {
+        // Arrange
+        var field = new ExpenseField
+        {
+            ValueDetection = new ExpenseDetection { Geometry = new Geometry() },
+        };
+
+        // Act
+        var result = MapSingleSummaryField(field);
+
+        // Assert
+        result.Geometry.Should().BeNull();
+    }
+
+    [Fact]
+    public void Map_BoundingBoxWithNullMembersAndNullPolygon_MapsToZerosAndEmptyPolygon()
+    {
+        // Arrange
+        var field = new ExpenseField
+        {
+            ValueDetection = new ExpenseDetection
+            {
+                Geometry = new Geometry { BoundingBox = new BoundingBox() },
+            },
+        };
+
+        // Act
+        var geometry = MapSingleSummaryField(field).Geometry!;
+
+        // Assert
+        geometry.PageNumber.Should().Be(1);
+        geometry.BoundingBox.Left.Should().Be(0);
+        geometry.BoundingBox.Top.Should().Be(0);
+        geometry.BoundingBox.Width.Should().Be(0);
+        geometry.BoundingBox.Height.Should().Be(0);
+        geometry.Polygon.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Map_PolygonPointWithNullCoordinates_MapsToZeros()
+    {
+        // Arrange
+        var field = new ExpenseField
+        {
+            ValueDetection = new ExpenseDetection
+            {
+                Geometry = new Geometry
+                {
+                    BoundingBox = new BoundingBox(),
+                    Polygon = [new Point()],
+                },
+            },
+        };
+
+        // Act
+        var polygon = MapSingleSummaryField(field).Geometry!.Polygon;
+
+        // Assert
+        polygon.Should().ContainSingle();
+        polygon[0].X.Should().Be(0);
+        polygon[0].Y.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(UnparseableDateText)]
+    public void Map_ReceiptDateWithMissingOrUnparseableText_HasNullDate(string? text)
+    {
+        // Act
+        var receiptDate = MapReceiptDate(text);
+
+        // Assert
+        receiptDate.Date.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(UnparseableDateText)]
+    public void ParseDate_MissingOrUnparseableText_ReturnsNull(string? text)
+    {
+        // Act
+        var result = TextractExpenseMapper.ParseDate(text);
+
+        // Assert
+        result.Should().BeNull();
     }
 }

@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Amazon.S3;
 using Amazon.Textract;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -13,6 +12,7 @@ using ProjectDoomsdayServer.Application.Ports.Services.TextExtraction;
 using ProjectDoomsdayServer.Domain.Configuration;
 using ProjectDoomsdayServer.Infrastructure;
 using ProjectDoomsdayServer.Infrastructure.Files;
+using ProjectDoomsdayServer.WebApi.Authentication;
 using ProjectDoomsdayServer.WebApi.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -93,18 +93,13 @@ if (authEnabled)
             {
                 OnTokenValidated = context =>
                 {
-                    var tokenUse = context.Principal?.FindFirstValue("token_use");
-                    if (!string.Equals(tokenUse, "access", StringComparison.Ordinal))
+                    var failureReason = CognitoAccessTokenValidator.GetFailureReason(
+                        context.Principal,
+                        expectedClientId
+                    );
+                    if (failureReason is not null)
                     {
-                        context.Fail("Only access tokens are accepted.");
-                        return Task.CompletedTask;
-                    }
-
-                    var clientId = context.Principal?.FindFirstValue("client_id");
-                    if (!string.Equals(clientId, expectedClientId, StringComparison.Ordinal))
-                    {
-                        context.Fail("Token was not issued for this app client.");
-                        return Task.CompletedTask;
+                        context.Fail(failureReason);
                     }
 
                     return Task.CompletedTask;

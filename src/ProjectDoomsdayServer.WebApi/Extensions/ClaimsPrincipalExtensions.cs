@@ -8,7 +8,7 @@ public static class ClaimsPrincipalExtensions
     public static string GetUserId(this ClaimsPrincipal claimsPrincipal)
     {
         var userId = claimsPrincipal.FindFirstValue(JwtRegisteredClaimNames.Sub);
-        if (string.IsNullOrEmpty(userId))
+        if (string.IsNullOrWhiteSpace(userId))
         {
             throw new InvalidOperationException(
                 "Authenticated principal has no 'sub' claim. Check the authentication scheme configuration."

@@ -75,6 +75,7 @@ PackageRestoreConsent*.xml
 *.coveragexml
 *.coverageinfo
 coverage/
+TestResults/
 TestResult.xml
 *.trx
 .coverage

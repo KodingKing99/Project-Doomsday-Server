@@ -72,6 +72,9 @@ dotnet test 2>&1 | grep -A 20 "Failed\|Error\|Exception" | head -n 200
 
 # Full output (last resort)
 dotnet test --verbosity normal 2>&1
+
+# Code coverage (coverlet.collector → Cobertura XML at TestResults/<guid>/coverage.cobertura.xml, one per test project)
+rm -rf ./TestResults && dotnet test --filter "FullyQualifiedName~ApiTests|FullyQualifiedName~UnitTests" --collect:"XPlat Code Coverage" --results-directory ./TestResults --verbosity minimal 2>&1 | tail -n 20
 ```
 
 ## Workflow: "commit this"

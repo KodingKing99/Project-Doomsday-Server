@@ -95,4 +95,44 @@ public class FileDownloadTests : IClassFixture<CustomWebApplicationFactory>
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task Download_FileOwnedByOtherUser_Returns404()
+    {
+        // Arrange
+        var ownerClient = _factory.CreateClientAs(TestConstants.UserA);
+        var otherClient = _factory.CreateClientAs(TestConstants.UserB);
+        var createResponse = await ownerClient.PostAsJsonAsync(
+            FileRoutes.Base,
+            new File { FileName = TestConstants.DefaultTestFileName }
+        );
+        var createResult = await createResponse.Content.ReadFromJsonAsync<CreateFileResult>();
+
+        // Act
+        var response = await otherClient.GetAsync(FileRoutes.Content(createResult!.File.Id!));
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Download_FileWithoutStorageKey_Returns404()
+    {
+        // Arrange
+        var client = _factory.CreateClientAs(TestConstants.UserA);
+        var record = new File
+        {
+            Id = Guid.NewGuid().ToString("N"),
+            UserId = TestConstants.UserA,
+            StorageKey = null,
+            FileName = TestConstants.DefaultTestFileName,
+        };
+        _factory.FileRecords[record.Id] = record;
+
+        // Act
+        var response = await client.GetAsync(FileRoutes.Content(record.Id));
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
 }
