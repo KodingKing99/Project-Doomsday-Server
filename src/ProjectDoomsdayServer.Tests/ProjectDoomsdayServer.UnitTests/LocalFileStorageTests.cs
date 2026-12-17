@@ -90,4 +90,70 @@ public class LocalFileStorageTests : IDisposable
             .Should()
             .ThrowAsync<NotSupportedException>();
     }
+
+    [Fact]
+    public async Task GetPresignedUploadUrlAsync_ThrowsNotSupportedWithExplanatoryMessage()
+    {
+        // Arrange
+        var key = NewKey();
+
+        // Act & Assert
+        await _storage
+            .Invoking(storage => storage.GetPresignedUploadUrlAsync(key, CancellationToken.None))
+            .Should()
+            .ThrowAsync<NotSupportedException>()
+            .WithMessage("Local storage does not support presigned URLs.");
+    }
+
+    [Fact]
+    public async Task OpenReadAsync_ThrowsFileNotFound_WhenKeyMissing_NotDirectoryNotFoundOrIo()
+    {
+        // Arrange
+        var key = NewKey();
+
+        // Act
+        var exception = await Record.ExceptionAsync(() =>
+            _storage.OpenReadAsync(key, CancellationToken.None)
+        );
+
+        // Assert
+        exception.Should().BeOfType<FileNotFoundException>();
+    }
+
+    [Fact]
+    public async Task Constructor_CreatesStorageRoot_WhenItDoesNotExist()
+    {
+        // Arrange
+        var key = NewKey();
+        var temporaryWorkingDirectory = Path.Combine(
+            Path.GetTempPath(),
+            $"local-storage-{Guid.NewGuid():N}"
+        );
+        Directory.CreateDirectory(temporaryWorkingDirectory);
+        var originalWorkingDirectory = Directory.GetCurrentDirectory();
+
+        try
+        {
+            Directory.SetCurrentDirectory(temporaryWorkingDirectory);
+
+            // Act
+            _ = new LocalFileStorage();
+
+            // Assert
+            Directory
+                .Exists(Path.Combine(temporaryWorkingDirectory, StorageRoot))
+                .Should()
+                .BeTrue();
+            await using var content = ContentStream();
+            await new LocalFileStorage().SaveAsync(key, content, CancellationToken.None);
+            File.Exists(Path.Combine(temporaryWorkingDirectory, StorageRoot, key))
+                .Should()
+                .BeTrue();
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(originalWorkingDirectory);
+            Directory.Delete(temporaryWorkingDirectory, recursive: true);
+        }
+    }
 }

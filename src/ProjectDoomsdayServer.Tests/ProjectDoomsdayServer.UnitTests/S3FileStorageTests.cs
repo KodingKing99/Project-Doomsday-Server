@@ -111,4 +111,84 @@ public class S3FileStorageTests
         capturedRequest.Key.Should().Be(StorageKey);
         capturedRequest.InputStream.Should().BeSameAs(content);
     }
+
+    private const string PresignedPath = "/test-bucket/user-1/file-1";
+
+    private void ConfigureServiceUrl(string serviceUrl)
+    {
+        _s3Client.Config.Returns(new AmazonS3Config { ServiceURL = serviceUrl });
+        _s3Client
+            .GetPreSignedURLAsync(Arg.Any<GetPreSignedUrlRequest>())
+            .Returns(call =>
+            {
+                var request = call.Arg<GetPreSignedUrlRequest>();
+                var scheme = request.Protocol == Protocol.HTTP ? "http" : "https";
+                return Task.FromResult($"{scheme}://host{PresignedPath}");
+            });
+    }
+
+    [Fact]
+    public async Task GetPresignedUploadUrlAsync_Throws_WhenTokenAlreadyCancelled()
+    {
+        // Arrange
+        ConfigureServiceUrl("http://localhost:9000");
+        using var cancellationTokenSource = new CancellationTokenSource();
+        await cancellationTokenSource.CancelAsync();
+
+        // Act
+        var act = () =>
+            _storage.GetPresignedUploadUrlAsync(StorageKey, cancellationTokenSource.Token);
+
+        // Assert
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        await _s3Client.DidNotReceive().GetPreSignedURLAsync(Arg.Any<GetPreSignedUrlRequest>());
+    }
+
+    [Theory]
+    [InlineData("http://localhost:9000", Protocol.HTTP)]
+    [InlineData("HTTP://localhost:9000", Protocol.HTTP)]
+    [InlineData("https://s3.amazonaws.com", Protocol.HTTPS)]
+    public async Task GetPresignedUploadUrlAsync_UsesProtocolMatchingServiceUrlScheme(
+        string serviceUrl,
+        Protocol expectedProtocol
+    )
+    {
+        // Arrange
+        ConfigureServiceUrl(serviceUrl);
+
+        // Act
+        await _storage.GetPresignedUploadUrlAsync(StorageKey, CancellationToken.None);
+
+        // Assert
+        await _s3Client
+            .Received(1)
+            .GetPreSignedURLAsync(
+                Arg.Is<GetPreSignedUrlRequest>(request =>
+                    request.Protocol == expectedProtocol
+                    && request.BucketName == BucketName
+                    && request.Key == StorageKey
+                    && request.Verb == HttpVerb.PUT
+                )
+            );
+    }
+
+    [Fact]
+    public async Task GetPresignedUploadUrlAsync_UsesHttps_WhenServiceUrlIsNull()
+    {
+        // Arrange
+        _s3Client.Config.Returns(new AmazonS3Config());
+        _s3Client
+            .GetPreSignedURLAsync(Arg.Any<GetPreSignedUrlRequest>())
+            .Returns(Task.FromResult("https://host/path"));
+
+        // Act
+        await _storage.GetPresignedUploadUrlAsync(StorageKey, CancellationToken.None);
+
+        // Assert
+        await _s3Client
+            .Received(1)
+            .GetPreSignedURLAsync(
+                Arg.Is<GetPreSignedUrlRequest>(request => request.Protocol == Protocol.HTTPS)
+            );
+    }
 }

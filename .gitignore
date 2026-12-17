@@ -76,6 +76,7 @@ PackageRestoreConsent*.xml
 *.coverageinfo
 coverage/
 TestResults/
+StrykerOutput/
 TestResult.xml
 *.trx
 .coverage

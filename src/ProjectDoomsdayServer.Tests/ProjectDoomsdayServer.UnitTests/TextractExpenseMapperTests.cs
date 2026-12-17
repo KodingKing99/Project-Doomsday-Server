@@ -372,4 +372,199 @@ public class TextractExpenseMapperTests
         // Assert
         result.Should().BeNull();
     }
+
+    private static ExpenseField TypedField(string type, string text, float confidence)
+    {
+        return new ExpenseField
+        {
+            Type = new ExpenseType { Text = type },
+            ValueDetection = new ExpenseDetection { Text = text, Confidence = confidence },
+        };
+    }
+
+    private static Domain.Models.TextExtraction.Expense MapDocument(ExpenseDocument document)
+    {
+        var response = new AnalyzeExpenseResponse { ExpenseDocuments = [document] };
+        return TextractExpenseMapper.Map(response, _extractedAt).Expenses.Single();
+    }
+
+    [Fact]
+    public void Map_DocumentWithNullSummaryFields_MapsToEmptySummaryFields()
+    {
+        // Arrange
+        var document = new ExpenseDocument { ExpenseIndex = 1, SummaryFields = null };
+
+        // Act
+        var expense = MapDocument(document);
+
+        // Assert
+        expense.SummaryFields.Should().BeEmpty();
+        expense.VendorName.Should().BeNull();
+    }
+
+    [Fact]
+    public void Map_LineItemGroupWithNullLineItems_MapsToNoLineItems()
+    {
+        // Arrange
+        var document = new ExpenseDocument
+        {
+            ExpenseIndex = 1,
+            LineItemGroups = [new LineItemGroup { LineItemGroupIndex = 1, LineItems = null }],
+        };
+
+        // Act
+        var expense = MapDocument(document);
+
+        // Assert
+        expense.LineItems.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Map_LineItemWithNullExpenseFields_MapsToEmptyLineItem()
+    {
+        // Arrange
+        var document = new ExpenseDocument
+        {
+            ExpenseIndex = 1,
+            LineItemGroups =
+            [
+                new LineItemGroup
+                {
+                    LineItemGroupIndex = 2,
+                    LineItems = [new LineItemFields { LineItemExpenseFields = null }],
+                },
+            ],
+        };
+
+        // Act
+        var lineItem = MapDocument(document).LineItems.Single();
+
+        // Assert
+        lineItem.GroupIndex.Should().Be(2);
+        lineItem.Item.Should().BeNull();
+        lineItem.OtherFields.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Map_MapsVendorAddressPhoneAndReceiptId()
+    {
+        // Arrange
+        var document = new ExpenseDocument
+        {
+            ExpenseIndex = 1,
+            SummaryFields =
+            [
+                TypedField("VENDOR_ADDRESS", "1 Main St", 90f),
+                TypedField("VENDOR_PHONE", "555-0100", 90f),
+                TypedField("INVOICE_RECEIPT_ID", "R-42", 90f),
+            ],
+        };
+
+        // Act
+        var expense = MapDocument(document);
+
+        // Assert
+        expense.VendorAddress!.Text.Should().Be("1 Main St");
+        expense.VendorPhone!.Text.Should().Be("555-0100");
+        expense.ReceiptId!.Text.Should().Be("R-42");
+        expense.VendorName.Should().BeNull();
+    }
+
+    [Fact]
+    public void Map_MapsUnitPriceAndProductCodeWithoutOtherFields()
+    {
+        // Arrange
+        var document = new ExpenseDocument
+        {
+            ExpenseIndex = 1,
+            LineItemGroups =
+            [
+                new LineItemGroup
+                {
+                    LineItemGroupIndex = 1,
+                    LineItems =
+                    [
+                        new LineItemFields
+                        {
+                            LineItemExpenseFields =
+                            [
+                                TypedField("UNIT_PRICE", "$3.50", 90f),
+                                TypedField("PRODUCT_CODE", "SKU-9", 90f),
+                            ],
+                        },
+                    ],
+                },
+            ],
+        };
+
+        // Act
+        var lineItem = MapDocument(document).LineItems.Single();
+
+        // Assert
+        lineItem.UnitPrice!.Amount.Should().Be(3.50m);
+        lineItem.ProductCode!.Text.Should().Be("SKU-9");
+        lineItem.OtherFields.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Map_BestOfType_PicksHighestConfidenceRegardlessOfOrder()
+    {
+        // Arrange
+        var document = new ExpenseDocument
+        {
+            ExpenseIndex = 1,
+            SummaryFields =
+            [
+                TypedField("VENDOR_NAME", "Low", 10f),
+                TypedField("VENDOR_NAME", "High", 95f),
+                TypedField("VENDOR_NAME", "Mid", 50f),
+            ],
+        };
+
+        // Act
+        var expense = MapDocument(document);
+
+        // Assert
+        expense.VendorName!.Text.Should().Be("High");
+    }
+
+    [Fact]
+    public void Map_CarriesConfidencePageNumberBoundingBoxAndPolygonValues()
+    {
+        // Arrange
+        var field = new ExpenseField
+        {
+            PageNumber = 3,
+            ValueDetection = new ExpenseDetection
+            {
+                Text = "a",
+                Confidence = 87.5f,
+                Geometry = new Geometry
+                {
+                    BoundingBox = new BoundingBox
+                    {
+                        Left = 0.5f,
+                        Top = 0.25f,
+                        Width = 0.125f,
+                        Height = 0.75f,
+                    },
+                    Polygon = [new Point { X = 0.5f, Y = 0.25f }],
+                },
+            },
+        };
+
+        // Act
+        var result = MapSingleSummaryField(field);
+
+        // Assert
+        result.Confidence.Should().Be(87.5);
+        result.Geometry!.PageNumber.Should().Be(3);
+        result.Geometry.BoundingBox.Left.Should().Be(0.5);
+        result.Geometry.BoundingBox.Top.Should().Be(0.25);
+        result.Geometry.BoundingBox.Width.Should().Be(0.125);
+        result.Geometry.BoundingBox.Height.Should().Be(0.75);
+        result.Geometry.Polygon.Should().ContainSingle();
+        result.Geometry.Polygon[0].X.Should().Be(0.5);
+        result.Geometry.Polygon[0].Y.Should().Be(0.25);
+    }
 }

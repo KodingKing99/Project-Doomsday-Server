@@ -23,7 +23,11 @@ public class ClaimsPrincipalExtensionsTests
 
         // Act & Assert
         var act = () => principal.GetUserId();
-        act.Should().Throw<InvalidOperationException>();
+        act.Should()
+            .Throw<InvalidOperationException>()
+            .WithMessage(
+                "Authenticated principal has no 'sub' claim. Check the authentication scheme configuration."
+            );
     }
 
     [Fact]

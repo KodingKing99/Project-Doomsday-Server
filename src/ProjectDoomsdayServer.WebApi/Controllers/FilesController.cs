@@ -68,7 +68,7 @@ public sealed class FilesController(
                 ContentType = record.ContentType,
                 SizeBytes = record.SizeBytes,
                 HashSha256 = record.HashSha256,
-                Metadata = record.Metadata ?? [with(StringComparer.Ordinal)],
+                Metadata = record.Metadata,
             },
             cancellationToken
         );
